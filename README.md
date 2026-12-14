@@ -1,146 +1,66 @@
-# Three-Member Community Flux Sampling
+# Flux sampling: анализ сообщества `zr20_oryzae_gilardi`
 
-Python workflow for flux sampling of an already assembled three-member
-microbial community model in SBML format. The script uses the
-Artificially Centered Hit-and-Run (ACHR) sampler implemented in
-COBRApy.
+Репозиторий содержит обновлённые таблицы и текстовый анализ 5000 существующих решений flux sampling для сообщества *Azospira oryzae* — *Methylotuvimicrobium alcaliphilum* — *Cupriavidus gilardii*. Сэмплирование не запускается повторно этим анализом.
 
-The workflow was adapted from the joint-community sampling logic in
-[FinleyLabUSC/FluxSampling_MetabolicInteractions](https://github.com/FinleyLabUSC/FluxSampling_MetabolicInteractions).
-It samples one pooled community model; it does not reconstruct the
-community from separate organism models.
+## Содержание
 
-## Contents
+- [`grant_analysis/report_sample20_grant_analysis_ru.md`](grant_analysis/report_sample20_grant_analysis_ru.md) — отчёт с распределениями потоков, межвидовым обменом и кандидатными сигнатурами реакций в наиболее выгодных решениях.
+- [`grant_analysis/favorable_solution_analysis_methods_ru.md`](_grant_analysis/favorable_solution_analysis_methods_ru.md) — описание метода отбора и ограничений интерпретации.
+- [`grant_analysis/best5_solutions_per_substrate.csv`](grant_analysis/best5_solutions_per_substrate.csv) — пять точек с максимальным поглощением каждого из четырёх веществ и их индексы в исходном sampling.
+- [`grant_analysis/favorable_solution_candidate_signatures.csv`](grant_analysis/favorable_solution_candidate_signatures.csv) — потоки выбранных кандидатных реакций в лучших точках и средние потоки в остальных 4995 точках.
+- [`grant_analysis/favorable_solution_full_reaction_screen.csv`](grant_analysis/favorable_solution_full_reaction_screen.csv) — полный описательный скрининг внутренних реакций, транспорта, обменов и `TF`-реакций.
+- [`grant_analysis/exchange_pairs_full_sampling_model_mapped.csv`](grant_analysis/exchange_pairs_full_sampling_model_mapped.csv) и [`top_solutions_exchange_pairs_model_mapped.csv`](grant_analysis/top_solutions_exchange_pairs_model_mapped.csv) — обменные пары во всей выборке и в ранее выбранных решениях.
+- [`grant_analysis/exchange_fluxes_model_mapped.html`](grant_analysis/exchange_fluxes_model_mapped.html) — интерактивная визуализация межвидового обмена.
 
--   `sample_three_member_community.py` --- sampling script.
--   `mcaps_oryzae_agri.xml` --- SBML model.
+## Данные и запуск
 
-## Input model
+Для запуска скрипта подготовьте входную папку, содержащую SBML-модель `zr20_oryzae_gil.xml` и 20 архивов `flux_samples_0001.csv.gz` … `flux_samples_0020.csv.gz`. Исходная модель и архивы sampling не включены в репозиторий: они должны быть доступны локально.
 
-The script expects a single, already assembled SBML community model. The model must contain:
+Нужны Python 3.10 или новее и пакеты COBRApy, NumPy и pandas:
 
--   one community biomass reaction;
--   one biomass reaction for each of the three community members;
--   finite lower and upper bounds for all reactions.
-
-The current script is configured for the following biomass reactions:
-
-  Community member   Expected SBML reaction ID
-  ------------------ ------------------------------------
-  A. oryzae             `R_oryzae_bio1`
-  M .capsulatus         `R_capsulatus_BIOMASS_Mcapsulatus`
-  B. agri               `R_agri_bio1`
-  Community          `R_community_biomass`
-
-COBRApy may remove the `R_` prefix when importing SBML. The script
-therefore checks both the original ID and the ID without that prefix.
-
-**Important:** these reaction IDs are model-specific. If you use another
-community model, update `EXPECTED_MEMBER_BIOMASS` and
-`COMMUNITY_BIOMASS` near the beginning of the script.
-
-## Run
-
-Place the script and SBML model in the same directory, or provide the
-full path to the model.
-
-Run with all main parameters specified:
-
-``` bash
-python -u sample_three_member_community.py \
-    --model mcaps_oryzae_agri.xml \
-    --outdir sampling_results \
-    --n-samples 5000 \
-    --thinning 100 \
-    --batch-size 250 \
-
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install cobra numpy pandas
 ```
 
-### Command-line arguments
+Запуск анализа:
 
-  --------------------------------------------------------------------------
-  Argument                                     Default Description
-  ----------------------- ---------------------------- ---------------------
-  `--model`                    `mcaps_oryzae_agri.xml` Input SBML/XML model
-                                                       path
-
-  `--outdir`                        `sampling_results` Directory for output
-                                                       files
-
-  `--n-samples`                                 `5000` Total number of
-                                                       samples to generate
-
-  `--thinning`                                   `100` ACHR steps between
-                                                       retained samples
-
-  `--batch-size`                                 `250` Number of samples
-                                                       written to each
-                                                       compressed CSV file
-
-
-  --------------------------------------------------------------------------
-
-## What the script does
-
-1.  Loads the SBML community model with COBRApy.
-2.  Resolves the community and member biomass reaction IDs.
-3.  Checks that all reaction bounds are finite.
-4.  Optimizes the model with FBA and reports the community and member
-    biomass fluxes.
-5.  Initializes one COBRApy `ACHRSampler` and reuses it for all batches.
-6.  Samples the joint feasible flux space subject to the model's
-    stoichiometric constraints and reaction bounds.
-7.  Writes each batch to a compressed CSV file and calculates
-    reaction-level summary statistics across all generated samples.
-
-The model is sampled as one coupled community model. The script does not
-sample each organism independently.
-
-## Output files
-
-The output directory contains:
-
-  -----------------------------------------------------------------------
-  File                                Description
-  ----------------------------------- -----------------------------------
-  `flux_samples_0001.csv.gz`,         Sampled flux vectors. Each row is
-  `flux_samples_0002.csv.gz`, ...     one sample and each column is a
-                                      reaction.
-
-  `flux_summary.csv`                  Reaction-level mean, population
-                                      standard deviation, minimum and
-                                      maximum across all samples.
-
-  `reaction_order.csv`                Reaction IDs and their column
-                                      positions in the sampled batch
-                                      files.
-
-  `run_report.json`                   Model information, sampling
-                                      parameters, biomass reaction IDs
-                                      and fluxes from the FBA validation,
-                                      solver information, and elapsed
-                                      time.
-
-
-  -----------------------------------------------------------------------
-
-The number of batch files is determined by `n-samples` and `batch-size`.
-For 5,000 samples with a batch size of 250, the script writes 20 batch
-files.
-
-Example output structure:
-
-``` text
-sampling_results/
-├── flux_samples_0001.csv.gz
-├── flux_samples_0002.csv.gz
-├── ...
-├── flux_samples_0020.csv.gz
-├── flux_summary.csv
-├── reaction_order.csv
-└── run_report.json
+```bash
+python sample_three_member_community.py \
+  --sample-dir /path/to/sample_20 \
+  --outdir grant_analysis
 ```
 
-## Reference
+Скрипт выбирает по пять решений с наибольшим поглощением CH₄, ClO₄⁻, NO₃⁻ и CO₂ отдельно для каждой цели. Поглощение вычисляется как `−v(EX)`, поэтому положительное значение соответствует потреблению из среды. Потоки в пяти выбранных точках сопоставляются с потоками в остальных 4995.
 
-[FluxSampling_MetabolicInteractions](https://github.com/FinleyLabUSC/FluxSampling_MetabolicInteractions).
+В анализ допускаются нетаргетные обменные реакции, межвидовые реакции `TF` и транспорт. Исключаются прямая реакция обмена/транспорта целевого вещества, реакции его непосредственного превращения, biomass, а также технические `sink`/`demand`-реакции. Поток биомассы не используется как ковариата. Скрипт формирует три CSV в указанном `--outdir`: список лучших решений, таблицу кандидатных сигнатур и полный скрининг реакций.
+
+## Как читать результаты
+
+В текущем анализе потоковые различия между пятью лучшими решениями и остальными точками используются как **описательные сигнатуры** для приоритизации гипотез. Это не p-значения и не проверка причинного эффекта вмешательства.
+
+В отчёте выделены следующие кандидатные узлы:
+
+- CH₄ — обмен ацетатом от *M. alcaliphilum* в общий пул и его потребление *C. gilardii*;
+- ClO₄⁻ — реакция `gilardi_rxn10044` дыхательной цепи;
+- NO₃⁻ — `oryzae_HYD2pp`, реакция пуринового биосинтеза `oryzae_PPRGL` и обмен NH₃ между *C. gilardii* и *A. oryzae*;
+- CO₂ — обмен глутаматом от *A. oryzae* к *C. gilardii*.
+
+Эти узлы сопутствуют решениям с высоким поглощением соответствующего вещества. Они не доказывают, что изменение их потоков повысит ассимиляцию. Пять решений с максимальным поглощением нитрата — точки 2–6, расположенные подряд в начале первого архива; эта особенность отмечена в отчёте как ограничение воспроизводимости нитратных сигнатур.
+
+## Таблицы и визуализация межвидового обмена
+
+Отдельный скрипт сопоставляет `TF`-реакции по метаболитам общего пула и отбирает пять точек по суммарному поглощению CH₄ и ClO₄⁻. Этот отбор отличается от четырёх независимых наборов топ‑5, используемых в `analyze_favorable_solution_signatures.py`.
+
+```bash
+python analyze_model_mapped_exchanges.py \
+  /path/to/sample_20 \
+  /path/to/sample_20/zr20_oryzae_gil.xml \
+  --outdir grant_analysis \
+  --top 5
+
+python visualize_three_member_exchangesodel_mapped.csv \
+  --solutions grant_analysis/top_solutions_model_mapped.csv \
+  --out grant_analysis/exchange_fluxes_model_mapped.html
+```

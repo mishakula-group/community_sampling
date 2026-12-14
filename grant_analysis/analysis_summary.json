@@ -1,0 +1,90 @@
+{
+  "n_samples": 5000,
+  "n_reactions": 11504,
+  "model_id": "zr20_oryzae_gilardi",
+  "biomass_reactions_detected": [
+    "oryzae_bio1",
+    "alcaliphilum_bio",
+    "gilardi_bio1"
+  ],
+  "key_statistics": {
+    "EX_ch4_medium": {
+      "mean": -10.9493477709538,
+      "std": 1.8314950108421835,
+      "min": -11.67465675,
+      "max": -1.373207021,
+      "nonzero_fraction": 1.0
+    },
+    "EX_clo4_medium": {
+      "mean": -22.080256928016002,
+      "std": 2.8935646898100624,
+      "min": -24.15263123,
+      "max": -5.884118039,
+      "nonzero_fraction": 1.0
+    },
+    "EX_co2_medium": {
+      "mean": -24.923602436973997,
+      "std": 2.678103993660941,
+      "min": -31.42981625,
+      "max": -18.63112693,
+      "nonzero_fraction": 1.0
+    },
+    "EX_no3_medium": {
+      "mean": -2.8637775727692003,
+      "std": 0.5854897291864682,
+      "min": -12.30508712,
+      "max": -1.743247282,
+      "nonzero_fraction": 1.0
+    },
+    "community_biomass": {
+      "mean": 0.02086139027978,
+      "std": 0.0043478636868001415,
+      "min": 0.01000001109,
+      "max": 0.03461136543,
+      "nonzero_fraction": 1.0
+    },
+    "oryzae_bio1": {
+      "mean": 0.0020861390279854,
+      "std": 0.0004347863686843416,
+      "min": 0.001000001109,
+      "max": 0.003461136543,
+      "nonzero_fraction": 1.0
+    },
+    "alcaliphilum_bio": {
+      "mean": 0.016689112223796,
+      "std": 0.0034782909494027125,
+      "min": 0.008000008872,
+      "max": 0.02768909234,
+      "nonzero_fraction": 1.0
+    },
+    "gilardi_bio1": {
+      "mean": 0.0020861390279842,
+      "std": 0.0004347863686854549,
+      "min": 0.001000001109,
+      "max": 0.003461136543,
+      "nonzero_fraction": 1.0
+    }
+  },
+  "sample_files": [
+    "flux_samples_0001.csv.gz",
+    "flux_samples_0002.csv.gz",
+    "flux_samples_0003.csv.gz",
+    "flux_samples_0004.csv.gz",
+    "flux_samples_0005.csv.gz",
+    "flux_samples_0006.csv.gz",
+    "flux_samples_0007.csv.gz",
+    "flux_samples_0008.csv.gz",
+    "flux_samples_0009.csv.gz",
+    "flux_samples_0010.csv.gz",
+    "flux_samples_0011.csv.gz",
+    "flux_samples_0012.csv.gz",
+    "flux_samples_0013.csv.gz",
+    "flux_samples_0014.csv.gz",
+    "flux_samples_0015.csv.gz",
+    "flux_samples_0016.csv.gz",
+    "flux_samples_0017.csv.gz",
+    "flux_samples_0018.csv.gz",
+    "flux_samples_0019.csv.gz",
+    "flux_samples_0020.csv.gz"
+  ]
+}

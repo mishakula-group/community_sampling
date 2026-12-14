@@ -1,0 +1,36 @@
+{
+  "input_model": "/home/jovyan/work/models_rsf/community_task/zr20_3/zr20_oryzae_gil.xml",
+  "model_id": "zr20_oryzae_gilardi",
+  "n_reactions": 11504,
+  "n_metabolites": 10645,
+  "n_genes": 2073,
+  "sampling_method": "ACHR (COBRApy)",
+  "n_samples": 5000,
+  "thinning": 100,
+  "batch_size": 250,
+  "random_seed": 42,
+  "solver": "<module 'optlang.glpk_interface' from '/usr/local/lib/python3.9/dist-packages/optlang/glpk_interface.py'>",
+  "objective_reaction": "community_biomass",
+  "community_biomass_bounds": [
+    0.0,
+    1000.0
+  ],
+  "member_biomass_reactions": {
+    "oryzae": "oryzae_bio1",
+    "capsulatus": "alcaliphilum_bio",
+    "agri": "gilardi_bio1"
+  },
+  "minimum_member_growth_bound": 0.001,
+  "member_biomass_fluxes_in_fba": {
+    "oryzae": 0.05751464822223987,
+    "capsulatus": 0.46011718577791894,
+    "agri": 0.05751464822223986
+  },
+  "elapsed_seconds": 495.78,
+  "outputs": [
+    "flux_samples_*.csv.gz: rows are samples, columns are reactions",
+    "flux_summary.csv: mean, population standard deviation, min, max",
+    "reaction_order.csv: reaction column order",
+    "run_report.json: settings and validation information"
+  ]
+}

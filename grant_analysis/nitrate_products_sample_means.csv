@@ -1,0 +1,6 @@
+reaction,product,mean_flux_in_5000_samples
+EX_no2_medium,nitrite,0.148036
+EX_no_medium,nitric oxide (NO),0.248073
+EX_n2o_medium,nitrous oxide (N2O),0.269612
+EX_nh3_medium,ammonia,0.067565
+EX_n2_medium,nitrogen (N2),0.158931

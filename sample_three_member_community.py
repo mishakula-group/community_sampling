@@ -1,4 +1,24 @@
 #!/usr/bin/env python3
+"""Flux sampling for a three-member SBML community model.
+
+Adaptation of the joint-community sampling logic used in
+FinleyLabUSC/FluxSampling_MetabolicInteractions. Uses COBRApy's ACHR sampler.
+
+Input: one already assembled SBML community model (.xml/.sbml).
+Output: batches of sampled flux vectors, reaction-level summary statistics,
+and a JSON run report.
+
+Install:
+    pip install cobra pandas numpy
+
+Run:
+    python sample_three_member_community.py \
+        --model mcaps_oryzae_agri.xml \
+        --outdir sampling_results \
+        --n-samples 10000 \
+        --thinning 1000 \
+        --batch-size 250
+"""
 
 from __future__ import annotations
 
@@ -17,10 +37,12 @@ from cobra.io import read_sbml_model
 from cobra.sampling import ACHRSampler
 
 
+# The uploaded SBML contains these three organism-specific biomass reactions.
+# The community objective is R_community_biomass and is fixed to 1 in the SBML.
 EXPECTED_MEMBER_BIOMASS = {
     "oryzae": "R_oryzae_bio1",
-    "capsulatus": "R_capsulatus_BIOMASS_Mcapsulatus",
-    "agri": "R_agri_bio1",
+    "capsulatus": "R_alcaliphilum_bio",
+    "agri": "R_gilardi_bio1",
 }
 COMMUNITY_BIOMASS = "R_community_biomass"
 
@@ -44,7 +66,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def resolve_reaction_id(model: cobra.Model, sbml_reaction_id: str) -> str:
+    """Resolve an SBML reaction ID to the ID assigned by COBRApy.
 
+    COBRApy may remove the conventional SBML ``R_`` prefix while importing
+    reactions. Accept the original ID first, then the prefix-stripped ID.
+    """
     candidates = [sbml_reaction_id]
     if sbml_reaction_id.startswith("R_"):
         candidates.append(sbml_reaction_id[2:])
@@ -72,6 +98,8 @@ def finite_bounds_check(model: cobra.Model) -> None:
 def validate_model(model: cobra.Model, skip_member_check: bool, min_growth: float) -> Dict[str, float]:
     global COMMUNITY_BIOMASS, EXPECTED_MEMBER_BIOMASS
 
+    # Resolve the SBML IDs to the IDs actually used by COBRApy. In this model,
+    # COBRApy imports e.g. R_community_biomass as community_biomass.
     COMMUNITY_BIOMASS = resolve_reaction_id(model, COMMUNITY_BIOMASS)
     EXPECTED_MEMBER_BIOMASS = {
         member: resolve_reaction_id(model, rid)
@@ -86,12 +114,18 @@ def validate_model(model: cobra.Model, skip_member_check: bool, min_growth: floa
     print(f"Genes: {len(model.genes):,}")
     print(f"Objective: {model.objective.expression}")
 
+    # The uploaded file sets the community biomass reaction to 1 (lb=ub=1).
+    # Do not replace this with three independent optimizations: all fluxes must
+    # belong to one joint feasible community state.
     community_rxn = model.reactions.get_by_id(COMMUNITY_BIOMASS)
     if not (math.isclose(community_rxn.lower_bound, 1.0, abs_tol=1e-9)
             and math.isclose(community_rxn.upper_bound, 1.0, abs_tol=1e-9)):
         print("WARNING: community biomass bounds are not fixed at 1:",
               community_rxn.bounds, file=sys.stderr)
 
+    # The repository's pairwise workflow imposes a small positive minimum
+    # growth (0.001) for each organism before joint sampling. Apply the same
+    # principle to all three member biomass reactions in the pooled model.
     if min_growth < 0:
         raise ValueError("min-growth cannot be negative")
     for rid in EXPECTED_MEMBER_BIOMASS.values():
@@ -137,11 +171,15 @@ def main() -> None:
         model.solver = args.solver
     member_growth = validate_model(model, args.skip_member_check, args.min_growth)
 
+    # COBRApy sampling uses the complete model constraints S*v=0 and the
+    # original lower/upper bounds. The sampler is initialized once and reused
+    # across batches so the Markov chain is not restarted for every batch.
     print("\nInitializing ACHR sampler...")
     sampler = ACHRSampler(model, thinning=args.thinning, seed=args.seed)
 
     n_rxns = len(model.reactions)
     reaction_ids = [r.id for r in model.reactions]
+    # Running moments, aggregated across batches without holding all samples in RAM.
     sum_v = np.zeros(n_rxns, dtype=np.float64)
     sum_v2 = np.zeros(n_rxns, dtype=np.float64)
     min_v = np.full(n_rxns, np.inf, dtype=np.float64)
@@ -155,6 +193,7 @@ def main() -> None:
         print(f"Sampling batch {batch_index + 1}: {n_now} samples "
               f"({n_written}/{args.n_samples} completed)")
         samples = sampler.sample(n_now)
+        # COBRApy returns rows=samples, columns=reactions.
         samples = samples.reindex(columns=reaction_ids)
         values = samples.to_numpy(dtype=np.float64, copy=False)
         if values.shape != (n_now, n_rxns):
@@ -174,6 +213,7 @@ def main() -> None:
         print(f"  saved: {batch_file.name}")
 
     mean_v = sum_v / n_written
+    # Population variance (ddof=0); clip tiny negative round-off values to zero.
     var_v = np.maximum(sum_v2 / n_written - np.square(mean_v), 0.0)
     std_v = np.sqrt(var_v)
     summary = pd.DataFrame({
@@ -185,6 +225,7 @@ def main() -> None:
     })
     summary.to_csv(outdir / "flux_summary.csv", index=False, float_format="%.10g")
 
+    # Save model reaction ordering separately: it is the column order in every batch.
     pd.DataFrame({"column_index": np.arange(n_rxns), "reaction": reaction_ids}).to_csv(
         outdir / "reaction_order.csv", index=False
     )
